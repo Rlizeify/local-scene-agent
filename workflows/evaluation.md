@@ -13,11 +13,23 @@ Pipeline:
    - `timing`: late starts for non-night-owls, anything before `earliest_start`.
    - `novelty`: from the log: "wouldn't go back" (0.1), skipped before (0.3), loved it (0.9), new (1.0).
    - custom criteria: positive/negative signal words.
+   - **Size check** (if `evaluation.turnout` applies to the event): `size: small` → `excluded` ("too small to be worth the trip"); `unknown` or missing → listed in `unknowns` and capped below the Top bar; `big` → +`big_bonus`.
 3. **Adjustments:** +0.5 recurring (if `prefer_recurring`), +0.3 free (if `free_bonus`), plus the profile's own.
 4. **Caps.**
 5. **Verdict:** `top` ≥ top_threshold, `pick` ≥ pick_threshold, `maybe` within 1.5 below, otherwise `skip`.
 
 The result names the interest it matched (`interest`), which decides its digest section.
+
+## Sizing an event (before you score it)
+When the profile has `evaluation.turnout`, set `size` and `size_evidence` on every event it applies to (markets, fairs, pop-ups, art walks, festivals, theme nights). Look for:
+- the vendor count or posted lineup on the organizer's own page or posts ("60+ vendors");
+- how long it has run (years, edition number, "monthly since 2019");
+- recap photos or press from past editions showing a real crowd, or an empty room;
+- interested/going counts on the ticketing or RSVP page;
+- the footprint: a park, street closure or hall vs. one bar patio or a parking-lot corner;
+- the organizer's other events.
+
+`big` = 50+ vendors, a street closure, or a well-known event · `mid` = about 20–50 vendors or clearly established · `small` = under about 20 vendors, a first edition with no lineup, or past photos of an empty room · `unknown` = nothing found. A listing that exists only on an aggregator (no organizer page, no lineup) is `unknown`; a nice flyer is not evidence. Never invent a vendor count. When the user reports a dead one ("nobody was there"), log it with `--return no` so novelty sinks it too, and treat that series as `small` until a specific edition shows otherwise.
 
 ## Your judgement (the fit score)
 The rule score can't read a lineup or a vibe. Adjust it using:

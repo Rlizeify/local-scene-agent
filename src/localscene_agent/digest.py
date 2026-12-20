@@ -2,6 +2,8 @@
 
 Layout: Top N -> standing plans -> one section per interest (in the user's ranked
 order) -> recurring this weekend -> coming up -> no-plan fallback -> sources.
+An interest with `min_per_digest` is a standing slot: its section always appears and
+is topped up from events below the pick bar (never excluded ones), or says none were found.
 Claude may edit the wording afterwards; the structure and ranking come from here.
 """
 from __future__ import annotations
@@ -37,6 +39,10 @@ def _line(e: dict, r: dict, prof: dict) -> str:
     show_mins = prof.get("digest", {}).get("show_travel_times", True)
     if show_mins and r.get("minutes") is not None and r["minutes"] > 20:
         bits.append(f"~{r['minutes']:g} min")
+    if r.get("size") == "unknown":
+        bits.append("size?")
+    elif r.get("size_evidence"):
+        bits.append(r["size_evidence"])
     if not e.get("verified"):
         bits.append("(unverified)")
     for h in r.get("heads_up", []):
@@ -92,12 +98,23 @@ def build(raw_events: list[dict], prof: dict, today: dt.date | None = None, win=
                           + (f" · {a['where']}" if a.get("where") else ""))
             md.append("")
 
+    standing_picks = []
     for i in ranked_interests(prof):
         items = [(e, r) for e, r in kept if r["interest"] == i["id"] and e["id"] not in top_ids]
+        need = i.get("min_per_digest", 0)
+        if need:
+            in_top = sum(r["interest"] == i["id"] for _, r in top)
+            have = {e["id"] for e, _ in items}
+            extra = [(e, r) for e, r in scored if r["verdict"] == "skip" and r["interest"] == i["id"]
+                     and e["id"] not in have and e["id"] not in top_ids]
+            items += extra[:max(0, need - in_top - len(items))]
+            standing_picks += [p for p in items[:1] if in_top == 0]
         if items:
             md.append(f"## {i['label']}")
             md += [f"- {_line(e, r, prof)}" for e, r in items[:6]]
             md.append("")
+        elif need and not any(r["interest"] == i["id"] for _, r in top):
+            md += [f"## {i['label']}", f"_No {i['label'].lower()} found this weekend._", ""]
 
     if dg.get("include_recurring", True):
         rec = W.recurring_in_window(prof, lo, hi)
@@ -126,7 +143,7 @@ def build(raw_events: list[dict], prof: dict, today: dt.date | None = None, win=
     if sources_used:
         md += ["Sources: " + ", ".join(sources_used), ""]
 
-    push_names = [f"{e['title'][:40]} ({(e['_start'] or lo):%a})" for e, _ in top]
+    push_names = [f"{e['title'][:40]} ({(e['_start'] or lo):%a})" for e, _ in top + standing_picks]
     prefix = dg.get("push_prefix", "Weekend picks:")
     push = f"{prefix} " + "; ".join(push_names) if push_names else f"{prefix} quiet weekend, check your fallbacks"
     if len(push) > 200:

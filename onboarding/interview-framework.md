@@ -60,6 +60,9 @@ This is a map, not a script. Ask what this person needs, in this order, and skip
 - What they want out of this: discover new things, go deeper into a scene, meet people, get out more, plan dates, keep the kids busy...
 - Their own rules of thumb. Ask: "Any rules you go by?" Examples: "recurring beats one-off", "go alone", "the drive is not a reason to skip", "check the venue's Instagram the day of", "no more than one late night a weekend".
 
+- Anything they want offered **every** weekend, no matter what ("always give me an emo or punk night"). That interest gets `min_per_digest: 1`.
+- How big a market, fair or pop-up has to be to be worth the drive. Turn on `evaluation.turnout` for the interests where the crowd is the event; the default bar is about 20 vendors.
+
 **Ask if relevant:**
 - **Meeting people:** favor recurring events and small rooms (`prefer_recurring: true`).
 - **Explorers:** favor novelty (raise the `novelty` criterion weight).

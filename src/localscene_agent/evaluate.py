@@ -231,6 +231,25 @@ def c_custom(ev, prof, crit, ctx):
     return score, " ".join(bits)
 
 
+def turnout_check(ev: dict, prof: dict, ctx: dict) -> dict | None:
+    """The size check, when the profile's `evaluation.turnout` applies to this event; else None.
+
+    For markets, fairs, pop-ups and theme nights the crowd is the event, so a tiny one
+    isn't worth the trip. Claude sets `event.size` from evidence; missing means unknown.
+    """
+    cfg = prof["evaluation"].get("turnout")
+    if not cfg:
+        return None
+    top = ctx["matches"][0]["id"] if ctx["matches"] else None
+    if top not in cfg.get("applies_to", []) and not _hits(_text(ev), cfg.get("keywords")):
+        return None
+    top_bar = prof["evaluation"].get("top_threshold", 8)
+    return {"size": ev.get("size") or "unknown",
+            "drop_small": cfg.get("drop_small", True),
+            "unknown_max_score": cfg.get("unknown_max_score", round(top_bar - 0.1, 1)),
+            "big_bonus": cfg.get("big_bonus", 0.3)}
+
+
 BUILTINS = {"interest": c_interest, "distance": c_distance, "venue": c_venue, "price": c_price,
             "timing": c_timing, "novelty": c_novelty}
 
@@ -267,6 +286,9 @@ def evaluate(ev: dict, prof: dict, window: tuple[dt.datetime, dt.datetime] | Non
     for rule in prof["evaluation"].get("hard_filters", []):
         if rule_matches(rule, ev):
             excluded.append(_rule_text(rule))
+    turnout = turnout_check(ev, prof, ctx)
+    if turnout and turnout["size"] == "small" and turnout["drop_small"]:
+        excluded.append("too small to be worth the trip" + (f" ({ev['size_evidence']})" if ev.get("size_evidence") else ""))
 
     breakdown, unknowns, total_w, acc = [], [], 0.0, 0.0
     for crit in prof["evaluation"]["criteria"]:
@@ -297,6 +319,14 @@ def evaluate(ev: dict, prof: dict, window: tuple[dt.datetime, dt.datetime] | Non
         if pen:
             raw -= pen
             notes.append(f"-{pen:g}: {text}")
+    if turnout and turnout["size"] == "big" and turnout["big_bonus"]:
+        raw += turnout["big_bonus"]
+        notes.append(f"+{turnout['big_bonus']:g}: big turnout" + (f" ({ev['size_evidence']})" if ev.get("size_evidence") else ""))
+    if turnout and turnout["size"] == "unknown":
+        unknowns.append("size: no evidence of how big it is")
+        if raw > turnout["unknown_max_score"]:
+            raw = turnout["unknown_max_score"]
+            notes.append(f"capped at {turnout['unknown_max_score']:g}: no evidence it's big enough to be worth the trip")
     if not ctx["matches"] and raw > 4:
         raw = 4.0
         notes.append("capped at 4: matches none of your interests")
@@ -326,4 +356,6 @@ def evaluate(ev: dict, prof: dict, window: tuple[dt.datetime, dt.datetime] | Non
             "minutes": ctx["area"]["minutes"] if ctx["area"] else None,
             "breakdown": breakdown, "adjustments_and_caps": notes, "unknowns": unknowns,
             "heads_up": [t for t, _ in heads_up],
+            "size": turnout["size"] if turnout else ev.get("size"),
+            "size_evidence": ev.get("size_evidence"),
             "verified": bool(ev.get("verified"))}

@@ -310,6 +310,12 @@
           },
           "notes": {
             "type": "string"
+          },
+          "min_per_digest": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Standing slot: every digest offers at least this many options from this interest, searched for specifically every run (one query per area), even if they score below the pick bar. If none exist, the digest says so."
           }
         },
         "required": [
@@ -795,6 +801,49 @@
               "points"
             ]
           }
+        },
+        "turnout": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Size check for events where the crowd or number of vendors IS the event (markets, fairs, pop-ups, art walks, festivals, theme nights). Claude sets event.size from evidence; this decides what happens with it.",
+          "properties": {
+            "applies_to": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Interest ids the check applies to (matched on the event's best interest)."
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Also apply when the event text mentions any of these (e.g. market, flea, pop-up, festival)."
+            },
+            "drop_small": {
+              "type": "boolean",
+              "description": "Exclude events sized 'small' (default true)."
+            },
+            "unknown_max_score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "Cap for events with no size evidence, so they never reach Top (default: just under top_threshold)."
+            },
+            "big_bonus": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "Points added for 'big' (default 0.3)."
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "applies_to"
+          ]
         }
       },
       "required": [

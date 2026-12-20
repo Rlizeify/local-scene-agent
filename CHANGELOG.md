@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.0 (2026-12-19)
+- **Size check** (`evaluation.turnout`): for markets, fairs, pop-ups, art walks, festivals and theme nights, where the crowd is the event. Events gain `size` (`big` / `mid` / `small` / `unknown`) and `size_evidence`, which Claude sets from evidence (vendor count, years running, past crowd photos, RSVP counts, footprint; aggregator-only listings count as none). Small ones are excluded as "too small to be worth the trip", unknown ones are capped below the Top bar and tagged `size?`, big ones get `big_bonus`. Digest lines show the evidence. Cloud briefs carry a SIZE CHECK block.
+- **Standing slots** (`interests[].min_per_digest`): "offer me one of these every weekend". Research plans search for it first (keyword × each area), its digest section always appears and is topped up from events below the pick bar, its best option joins the push line, and an empty week says so. Cloud briefs carry a STANDING SLOT line.
+- Research plans default to 32 queries (was 24) and list standing slots and the size check.
+- Onboarding asks about both. Schema stays v1 (all additions optional).
+
 ## 0.4.0 (2026-11-14)
 - **Reply to add:** with `automation.email_digest.reply_to_add`, the digest numbers its extra picks and ends with a CALENDAR OPTIONS block; the new `reply-handler` task (`lsa schedule routine reply-handler`) reads replies sent from the user's own address ("add 2 and 5", "remove the symphony"), updates their calendar, labels the reply, and confirms in-thread. Without it, the email says to ask /local-scene instead of promising replies.
 - Cloud briefs now carry each source's access mode and notes, so runs search instead of fetching sites known to block them.

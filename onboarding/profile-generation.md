@@ -31,6 +31,8 @@ Schema: `{{ENGINE_ROOT}}/schemas/user-profile.schema.json`. Annotated example: `
 | 21+ ok / kids along | `constraints.max_age_limit_ok: 21` / `0` + `kid_friendly_only: true` |
 | Rules of thumb | `goals.operating_rules[]` (Claude applies these in judgement) |
 | "Recurring beats one-off" | also `goals.prefer_recurring: true` (+0.5 to recurring events) |
+| "Give me an X every weekend" | that interest's `min_per_digest: 1` (standing slot) |
+| "Tiny markets aren't worth the drive" | `evaluation.turnout.applies_to: [<interest ids>]` (+ `keywords`) |
 | Digest preferences | `digest.*` |
 | Automate it | `automation.schedules[]` (`task`, `when`, `target`), `notify`, `integrations` |
 

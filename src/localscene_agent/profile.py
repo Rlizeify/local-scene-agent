@@ -63,6 +63,10 @@ def validate(profile: dict) -> list[str]:
                 if i not in known:
                     errors.append(f"{where}: '{it['name']}' references unknown interest '{i}'")
 
+    for i in profile["evaluation"].get("turnout", {}).get("applies_to", []):
+        if i not in known:
+            errors.append(f"evaluation/turnout: applies_to references unknown interest '{i}'")
+
     from .window import parse_rule
     for r in profile.get("recurring", []):
         try:

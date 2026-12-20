@@ -78,6 +78,32 @@ def brief(prof: dict) -> str:
         if i.get("notes"):
             s += f". Note: {i['notes']}"
         lines.append(s)
+    for i in profile_mod.ranked_interests(prof):
+        if i.get("min_per_digest"):
+            n = i["min_per_digest"]
+            lines.append(f"- STANDING SLOT: every digest offers at least {n} {i['label']} option{'s' if n > 1 else ''}, "
+                         "from anywhere in their areas. Search for it specifically every run (keyword + each area + "
+                         "this weekend's dates, plus its rooms and promoters); don't rely on general sweeps. If none "
+                         f"exist, say \"No {i['label'].lower()} found this weekend\" and name the next one if you found it.")
+    to = prof.get("evaluation", {}).get("turnout")
+    if to:
+        labels = {i["id"]: i["label"] for i in prof["interests"]}
+        scope = [labels.get(x, x) for x in to.get("applies_to", [])] + to.get("keywords", [])
+        lines += ["", "SIZE CHECK (is it big enough to be worth the trip?)",
+                  f"- Applies to: {', '.join(scope)}. For these the crowd or the number of vendors is the event.",
+                  "- Look for evidence before picking: vendor count or posted lineup, years running or edition number, "
+                  "recap photos of past editions, interested/going counts, the footprint (park or street closure vs. a "
+                  "bar patio), the organizer's track record. A listing found only on an aggregator, with no organizer "
+                  "page, is no evidence.",
+                  "- big = 50+ vendors, a street closure or a well-known event; mid = about 20-50 vendors or clearly "
+                  "established; small = under about 20 vendors, a first edition with no lineup, or past photos of an "
+                  "empty room.",
+                  ("- Drop small ones entirely." if to.get("drop_small", True) else "- Small ones may stay, ranked lower.")
+                  + " No evidence: it may still be a pick, tagged \"size?\", never in the Top. Show the size in the "
+                  "pick's tags when known (\"~60 vendors\", \"10th year\")."]
+        if to.get("notes"):
+            lines.append(f"- Note: {to['notes']}")
+        lines.append("")
     if prof.get("avoid_keywords"):
         lines.append(f"- Never suggest anything mentioning: {', '.join(prof['avoid_keywords'])}")
     for t in prof.get("avoid_themes", []):

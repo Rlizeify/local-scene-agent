@@ -78,6 +78,19 @@
       "type": "boolean",
       "description": "True only if Claude opened the event's own page (venue, promoter or ticketing) and saw this date."
     },
+    "size": {
+      "enum": [
+        "big",
+        "mid",
+        "small",
+        "unknown"
+      ],
+      "description": "How big the turnout is likely to be, from evidence Claude found (vendor count, years running, past crowd photos, RSVP counts, footprint). big = 50+ vendors, a street closure or a well-known event; mid = about 20-50 vendors or clearly established; small = under about 20 vendors, a first edition with no lineup, or past photos of an empty room; unknown = no evidence."
+    },
+    "size_evidence": {
+      "type": "string",
+      "description": "Short note of what the size is based on, e.g. '~60 vendors per organizer page', '10th year', 'sold out last time'."
+    },
     "description": {
       "type": "string"
     },

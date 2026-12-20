@@ -325,3 +325,95 @@ def test_source_discovery_is_place_agnostic(maya):
     flat = " ".join(q for c in d["plan"] for q in c["searches"])
     assert "Eugene" in flat and "Temescal" not in flat
     assert "Temescal" in " ".join(q for c in discover(maya)["plan"] for q in c["searches"])
+
+
+# ---- size check (turnout) and standing slots ----
+
+def _with_turnout(maya, **cfg):
+    import copy
+    prof = copy.deepcopy(maya)
+    prof["evaluation"]["turnout"] = {"applies_to": [], "keywords": ["flea market"], **cfg}
+    return prof
+
+
+def _flea(**kw):
+    ev = {"title": "Sunday Flea Market", "venue": "Some Lot", "city": "Oakland", "start": "2026-11-15T10:00",
+          "free": True, "verified": True}
+    ev.update(kw)
+    return normalize(ev)
+
+
+def test_turnout_drops_small(maya):
+    prof = _with_turnout(maya)
+    r = evaluate(_flea(size="small", size_evidence="6 vendors last time"), prof)
+    assert r["verdict"] == "excluded"
+    assert any("too small" in x and "6 vendors" in x for x in r["excluded_because"])
+
+
+def test_turnout_keeps_small_when_drop_small_off(maya):
+    prof = _with_turnout(maya, drop_small=False)
+    assert evaluate(_flea(size="small"), prof)["verdict"] != "excluded"
+
+
+def test_turnout_unknown_is_capped_below_top(maya):
+    prof = _with_turnout(maya, unknown_max_score=5)
+    r = evaluate(_flea(), prof)
+    assert r["size"] == "unknown" and r["rule_score"] <= 5
+    assert any(u.startswith("size:") for u in r["unknowns"])
+
+
+def test_turnout_big_gets_bonus(maya):
+    prof = _with_turnout(maya, big_bonus=1)
+    mid = evaluate(_flea(size="mid"), prof)["weighted_score"]
+    big = evaluate(_flea(size="big", size_evidence="~80 vendors"), prof)
+    assert any("big turnout" in n for n in big["adjustments_and_caps"])
+    assert big["rule_score"] >= min(10, round(mid + 1, 1)) - 0.1
+
+
+def test_turnout_ignores_events_it_doesnt_apply_to(maya):
+    prof = _with_turnout(maya)
+    ev = normalize({"title": "Jazz trio", "venue": "Black Cat", "start": "2026-11-14T20:00", "size": "small"})
+    r = evaluate(ev, prof)
+    assert r["verdict"] != "excluded" and r["size"] == "small"
+
+
+def test_turnout_unknown_interest_rejected(maya):
+    prof = _with_turnout(maya)
+    prof["evaluation"]["turnout"]["applies_to"] = ["nope"]
+    assert any("turnout" in e for e in profile.validate(prof))
+
+
+def test_standing_slot_section_and_push(maya):
+    import copy
+    prof = copy.deepcopy(maya)
+    punk = next(i for i in prof["interests"] if i["id"] == "punk")
+    punk["min_per_digest"] = 1
+    events = [{"title": "Big jazz night", "venue": "Black Cat", "city": "San Francisco", "start": "2026-11-14T20:00",
+               "free": True, "verified": True}]
+    out = digest.build(events, prof, today=SAT)
+    assert f"_No {punk['label'].lower()} found this weekend._" in out["markdown"]
+    events.append({"title": "Punk matinee", "venue": "Nowhere Hall", "city": "Faraway", "start": "2026-11-15T15:00",
+                   "price_min": 45, "verified": True})
+    out = digest.build(events, prof, today=SAT)
+    assert "Punk matinee" in out["markdown"] and "Punk matinee" in out["push"]
+
+
+def test_standing_slot_searches_come_first(maya):
+    import copy
+    prof = copy.deepcopy(maya)
+    punk = next(i for i in prof["interests"] if i["id"] == "punk")
+    punk["min_per_digest"] = 1
+    lo, hi = W.weekend_window(prof, SAT)
+    p = plan(prof, lo, hi)
+    first_area = sorted(prof["home"]["areas"], key=lambda a: a["minutes"])[0]["places"][0]
+    assert p["web_searches"][0].startswith(f"{punk['keywords'][0]} {first_area}")
+    assert p["standing_slots"] == [{"interest": "punk", "label": punk["label"], "min": 1}]
+
+
+def test_brief_carries_size_check_and_standing_slot(maya):
+    import copy
+    from localscene_agent import schedule
+    prof = _with_turnout(maya)
+    next(i for i in prof["interests"] if i["id"] == "punk")["min_per_digest"] = 1
+    b = schedule.brief(prof)
+    assert "SIZE CHECK" in b and "STANDING SLOT" in b

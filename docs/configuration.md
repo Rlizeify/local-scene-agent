@@ -24,6 +24,15 @@ interests:
 ```
 An event's interest score = match strength (keywords < favorite room < followed artist) × the interest's rank. Its best interest picks its digest section.
 
+**Standing slots.** Give an interest `min_per_digest: 1` (up to 5) when the user wants that kind of thing offered *every* weekend ("an emo or punk night every weekend"). Every run then searches for it specifically (each keyword × each area on the map, plus its rooms and promoters), its section always appears and is topped up from events below the pick bar, its best option rides along in the push line, and if nothing exists the digest says so instead of quietly leaving it out.
+```yaml
+  - id: punk
+    label: Emo & punk nights
+    weight: 4
+    keywords: [emo night, pop punk, punk, hardcore]
+    min_per_digest: 1
+```
+
 ### The map
 ```yaml
 home:
@@ -46,6 +55,19 @@ Venues in your directory carry an `area`, so events at known rooms always land o
 | `timing` | late starts (unless `late_nights`), `earliest_start` |
 | `novelty` | from your log: loved it, skipped it, "never again", new |
 | custom | any id with `positive_signals` / `negative_signals` |
+
+### Size check (turnout)
+For markets, flea and vintage fairs, pop-ups, art walks, festivals and theme nights, the crowd or the number of vendors *is* the event, and a tiny one isn't worth the drive. Turn the check on for those interests:
+```yaml
+evaluation:
+  turnout:
+    applies_to: [markets, punk]             # interest ids (the event's best match)
+    keywords: [market, flea, pop-up, festival, fair]   # or any event that mentions these
+    drop_small: true                        # default true: small = excluded
+    unknown_max_score: 7.9                  # default: just under top_threshold
+    big_bonus: 0.3                          # default 0.3
+```
+Claude sets each event's `size` (`big` / `mid` / `small` / `unknown`) and `size_evidence` from what it can find: vendor count or posted lineup, years running, recap photos, interested/going counts, the footprint, the organizer's track record. Aggregator-only listings count as no evidence. Small ones are excluded ("too small to be worth the trip"); unknown ones can still be picks, tagged `size?`, but never reach the Top; big ones get a small bump. Small-room shows, classes and run clubs shouldn't be in `applies_to`: small is fine there.
 
 ### Rules: hard filters, caps, adjustments
 Same shape; fields are any event field (`title`, `venue`, `city`, `price_min`, `age_limit`, `start_hour`, `day`, `tags`, `description`) or a key in `event.extra`. Ops: `contains_any`, `not_contains_any`, `equals`, `in`, `not_in`, `lt`, `lte`, `gt`, `gte`, `missing`.
